@@ -90,9 +90,8 @@
 
     #chat-box {
       height: 300px;
-      display: flex;
+      display: none;
       flex-direction: column;
-      opacity: 0;
     }
 
     .chat-messages {
@@ -348,7 +347,22 @@
   </div>
 
   <script>
-    function appendMessage(text, type) {
+
+    function showTyping() {
+      const messages = document.getElementById("chat-messages");
+      const div = document.createElement("div");
+
+      div.classList.add("p-2", "px-3");
+      div.classList.add("agent-message");
+      div.style.fontSize = "13px";
+      div.style.maxWidth = "85%";
+      div.innerText = "Typing...";
+
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    async function appendMessage(text, type) {
       const messages = document.getElementById("chat-messages");
       const div = document.createElement("div");
 
@@ -366,7 +380,7 @@
       messages.scrollTop = messages.scrollHeight;
     }
 
-    function sendMessage() {
+    async function sendMessage() {
       const input = document.getElementById("chat-input");
       const message = input.value.trim();
 
@@ -374,6 +388,22 @@
 
       appendMessage(message, "customer");
       input.value = "";
+
+      try {
+        await fetch(`/support/chat/{{ order.id }}/`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": "{{ csrf_token }}",
+          },
+          body: JSON.stringify({ message: message }),
+        }).then((response) => response.json()).then((data) => {
+          appendMessage(data.reply, "agent");
+        });
+      }
+      catch (error) {
+        console.error("Error:", error);
+      }
     }
 
     document.getElementById("chat-input").addEventListener("keypress", (e) => {
