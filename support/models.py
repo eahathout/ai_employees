@@ -11,7 +11,15 @@ class Conversation(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     
     def __str__(self):
-        return f"{self.title} ({self.created_at.strftime('%Y-%m-%d %H:%M:%S')})"
+        return f"{self.user.username} - Order #{self.order.id} ({self.created_at.strftime('%Y-%m-%d %H:%M:%S')})"
+
+    @property
+    def is_manager_involved(self):
+        return Auditlog.objects.filter(conversation=self, event_type="manager").exists()
+    
+    @property
+    def is_risk_involved(self):
+        return Auditlog.objects.filter(conversation=self, event_type="risk").exists()
 
 class Message(models.Model):
     conversation = models.ForeignKey(Conversation, on_delete=models.CASCADE, related_name="messages")

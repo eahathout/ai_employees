@@ -40,28 +40,28 @@ def chat(request, order_id):
         return JsonResponse({"reply": reply})
     
 
-# @staff_member_required
-# def dashboard(request):
-#     conversations = Conversation.objects.all().order_by("-created_at")
-#     print('conversations===>', conversations)
-#     context = {
-#         'conversations': conversations,
-#     }
-#     return render(request, "support/dashboard.html", context)
+@staff_member_required
+def dashboard(request):
+    conversations = Conversation.objects.all().order_by("-created_at")
+    print('conversations===>', conversations)
+    context = {
+        'conversations': conversations,
+    }
+    return render(request, "support/dashboard.html", context)
 
 
-# @staff_member_required
-# def conversation_detail(request, conversation_id):
-#     conversation = get_object_or_404(Conversation, id=conversation_id)
-#     messages = conversation.messages.order_by("created_at")
-#     agentlogs = conversation.agentlogs.order_by("created_at")
+@staff_member_required
+def conversation_detail(request, conversation_id):
+    conversation = get_object_or_404(Conversation, id=conversation_id)
+    messages = conversation.messages.order_by("created_at")
+    agentlogs = conversation.auditlogs.order_by("created_at")
 
-#     context = {
-#         "conversation": conversation,
-#         "messages": messages,
-#         "agentlogs": agentlogs
-#     }
-#     return render(request, "support/conversation_detail.html", context)
+    context = {
+        "conversation": conversation,
+        "messages": messages,
+        "agentlogs": agentlogs
+    }
+    return render(request, "support/conversation_detail.html", context)
 
 
 # # @staff_member_required

@@ -3,7 +3,7 @@
 from .gemini_client import Anthropic
 from django.conf import settings
 from .tools import get_order_details, get_refund_history, check_delivery_status, get_customer_risk_profile
-from .models import Conversation
+from .models import Conversation, Auditlog
 from .event_queue import DONE, publish
 
 
@@ -268,7 +268,7 @@ def run_support_agent(user_message, conversation_id, order_id, user_id):
                     event = {"type": "tool_call", "message": f"Calling tool {block.name} with {block.input}"}
                     publish(conversation_id, event)
                     # log tool call
-                    # AgentLog.objects.create(conversation=conv, event_type="tool_call", message=f"Calling tool {block.name} with {block.input}")
+                    Auditlog.objects.create(conversation=conv, event_type="tool_call", message=f"Calling tool {block.name} with {block.input}")
 
                     # execute the tool
                     result = execute_tool(block.name, block.input, conversation_id)
@@ -277,7 +277,7 @@ def run_support_agent(user_message, conversation_id, order_id, user_id):
                     publish(conversation_id, event)
 
                     # log tool result
-                    # AgentLog.objects.create(conversation=conv, event_type="tool_result", message=f"{block.name} returned: {str(result)[:200]}")
+                    Auditlog.objects.create(conversation=conv, event_type="tool_result", message=f"{block.name} returned: {str(result)[:200]}")
                     print('executing tool==>', block.name)
                     print('block.input===>', block.input)
                     tool_result.append({
@@ -302,7 +302,7 @@ def run_support_agent(user_message, conversation_id, order_id, user_id):
             event = {"type": "final", "message": final_reply}
             publish(conversation_id, event)
             # log final reply
-            # AgentLog.objects.create(conversation=conv, event_type="final", message=final_reply)
+            Auditlog.objects.create(conversation=conv, event_type="final", message=final_reply)
 
             publish(conversation_id, DONE)
             print("Running raw implementation")
@@ -314,8 +314,8 @@ def run_manager_agent(case_summary, conversation_id):
 
     event = {"type": "manager", "message": f"Case received for review: {case_summary[:200]}"}
     publish(conversation_id, event)
-    
-    # AgentLog.objects.create(conversation=conv, event_type="manager", message=f"Case received for review: {case_summary[:200]}")
+
+    Auditlog.objects.create(conversation=conv, event_type="manager", message=f"Case received for review: {case_summary[:200]}")
     
     manager_messages = [
         {"role": "user", "content": case_summary} # user is task giver now its maya
@@ -339,7 +339,7 @@ def run_manager_agent(case_summary, conversation_id):
                     publish(conversation_id, event)
 
                     # log consulting risk agent
-                    # AgentLog.objects.create(conversation=conv, event_type="manager", message="Consulting risk agent for fraud assessment...")
+                    Auditlog.objects.create(conversation=conv, event_type="manager", message="Consulting risk agent for fraud assessment...")
                     
                     result = execute_tool(block.name, block.input, conversation_id)
 
@@ -360,10 +360,10 @@ def run_manager_agent(case_summary, conversation_id):
         else:
             decision = response.content[0].text
 
-            # event = {"type": "manager", "message": f"Decision: {decision[:200]}"}
-            # publish(conversation_id, event)
+            event = {"type": "manager", "message": f"Decision: {decision[:200]}"}
+            publish(conversation_id, event)
 
-            # AgentLog.objects.create(conversation=conv, event_type="manager", message=f"Decision: {decision[:200]}")
+            Auditlog.objects.create(conversation=conv, event_type="manager", message=f"Decision: {decision[:200]}")
             return decision
 
 
@@ -374,10 +374,10 @@ def run_risk_agent(user_id, conversation_id):
     publish(conversation_id, event)
     
     # log assessment started
-    # AgentLog.objects.create(conversation=conv, event_type="risk", message=f"Starting fraud assessment for user {user_id}")
+    Auditlog.objects.create(conversation=conv, event_type="risk", message=f"Starting fraud assessment for user {user_id}")
     
     risk_messages = [
-        {"role": "user", "content": f"Please assess the fraud risk for user ID {user_id}. User your tool to get their profile and return a verdict."}
+        {"role": "user", "content": f"Please assess the fraud risk for user ID {user_id}. Use your tool to get their profile and return a verdict."}
     ]
 
     while True:
@@ -398,7 +398,7 @@ def run_risk_agent(user_id, conversation_id):
                     event = {"type": "risk", "message": f"Calling {block.name} to get customer risk profile..."}
                     publish(conversation_id, event)
 
-                    # AgentLog.objects.create(conversation=conv, event_type="risk", message=f"Calling {block.name} to get customer risk profile...")
+                    Auditlog.objects.create(conversation=conv, event_type="risk", message=f"Calling {block.name} to get customer risk profile...")
 
                     result = execute_tool(block.name, block.input, conversation_id)
 
@@ -422,7 +422,7 @@ def run_risk_agent(user_id, conversation_id):
             event = {"type": "risk", "message": f"Verdict: {verdict[:200]}"}
             publish(conversation_id, event)
             
-            # AgentLog.objects.create(conversation=conv, event_type="risk", message=f"Verdict: {verdict[:200]}")
+            Auditlog.objects.create(conversation=conv, event_type="risk", message=f"Verdict: {verdict[:200]}")
             return verdict
 
 
