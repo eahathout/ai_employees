@@ -27,8 +27,8 @@ def chat(request, order_id):
 
         Message.objects.create(conversation=conversation, role="user", content=user_message)
 
-        # event = {"type": "user_message", "message": user_message, "name": request.user.first_name}
-        # publish(conversation.id, event)
+        event = {"type": "user_message", "message": user_message, "name": request.user.first_name}
+        publish(conversation.id, event)
 
         # # send user message and conversation to LLM
         reply = run_support_agent(user_message, conversation.id, order.id, request.user.id)
@@ -64,19 +64,20 @@ def conversation_detail(request, conversation_id):
     return render(request, "support/conversation_detail.html", context)
 
 
-# # @staff_member_required
-# def conversation_stream(request, conversation_id):
-#     def event_stream(conversation_id):
-#         q = subscribe(conversation_id)
+# @staff_member_required
+def conversation_stream(request, conversation_id):
+    # it's like yield in js but for python
+    def event_stream(conversation_id):
+        q = subscribe(conversation_id)
 
-#         try:
-#             while True:
-#                 event = q.get() # wait for the next event
+        try:
+            while True:
+                event = q.get() # wait for the next event
 
-#                 yield f"data: {json.dumps(event)}\n\n"
-#         finally:
-#             unsubscribe(conversation_id, q)
-#     response = StreamingHttpResponse(event_stream(conversation_id), content_type="text/event-stream")
-#     response["Cache-Control"] = "no-cache"
-#     response["X-Accel-Buffering"] = "no"
-#     return response
+                yield f"data: {json.dumps(event)}\n\n"
+        finally:
+            unsubscribe(conversation_id, q)
+    response = StreamingHttpResponse(event_stream(conversation_id), content_type="text/event-stream")
+    response["Cache-Control"] = "no-cache"
+    response["X-Accel-Buffering"] = "no"
+    return response
