@@ -1,1 +1,1 @@
-web: gunicorn dj_ai_employees.wsgi
+web: gunicorn dj_ai_employees.wsgi --bind $PORT
