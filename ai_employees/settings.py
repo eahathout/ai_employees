@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+from django.conf.global_settings import CSRF_TRUSTED_ORIGINS
 from pathlib import Path
 from decouple import config
 import os
@@ -145,3 +146,7 @@ GEMINI_MODEL = config("GEMINI_MODEL")
 
 
 STATICFILES_STORAGE = "whitenoise.storage.StaticFilesStorage"
+
+CSRF_TRUSTED_ORIGINS = [
+    "aiemployees-production-2ee71349.up.railway.app"   
+]
